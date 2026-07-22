@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "claimsetu"
+version = "1.0.0"
+description = "An orchestration spine for motor insurance claims (ATOM Season 9 PS6, Bajaj Finserv Direct)"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+dependencies = []                      # standard library only, by design
+
+[project.scripts]
+claimsetu = "claimsetu.cli:main"
+
+[tool.setuptools]
+packages = ["claimsetu"]

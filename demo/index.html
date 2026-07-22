@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClaimSetu — live claims console</title>
+<style>
+  :root{
+    --navy:#0E2A47; --deep:#081B2F; --teal:#028090; --mint:#02C39A;
+    --amber:#E89C1F; --coral:#D9534F; --slate:#535C66; --line:#DDE4EA;
+    --bg:#F6F8FA; --card:#FFFFFF;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--navy);
+       font:15px/1.5 "Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  a{color:var(--teal)}
+  header{background:var(--deep);color:#fff;padding:26px 34px 22px}
+  header .kick{color:var(--mint);font-size:12px;font-weight:700;letter-spacing:.12em}
+  header h1{margin:8px 0 4px;font-size:32px;font-weight:700;font-family:Georgia,serif}
+  header p{margin:0;color:#9FB2C2;font-size:14px}
+  header .meta{margin-top:14px;font-size:12px;color:#6C7E8D}
+  main{max-width:1360px;margin:0 auto;padding:22px 24px 60px}
+  nav{display:flex;gap:6px;margin:0 0 20px;flex-wrap:wrap}
+  nav button{background:#E7ECF1;border:0;color:var(--slate);padding:9px 16px;
+             border-radius:7px;font-size:13.5px;font-weight:600;cursor:pointer}
+  nav button.on{background:var(--navy);color:#fff}
+  .grid{display:grid;gap:14px}
+  .g4{grid-template-columns:repeat(4,1fr)}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g2{grid-template-columns:1fr 1fr}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:17px 19px}
+  .card h3{margin:0 0 12px;font-size:13px;letter-spacing:.06em;color:var(--teal);
+           text-transform:uppercase}
+  .stat{font-size:31px;font-weight:700;font-family:Georgia,serif;line-height:1.1}
+  .stat.sm{font-size:24px}
+  .lbl{font-size:12.5px;color:var(--slate);margin-top:5px}
+  .sub{font-size:11.5px;color:#8B96A0;margin-top:3px}
+  .bar{height:9px;border-radius:5px;background:#EDF1F4;overflow:hidden;display:flex;margin-top:9px}
+  .bar i{display:block;height:100%}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;background:var(--navy);color:#fff;padding:8px 10px;font-weight:600;
+     font-size:12px;position:sticky;top:0}
+  td{padding:7px 10px;border-bottom:1px solid #EEF2F5}
+  tbody tr:hover{background:#F0F6F9;cursor:pointer}
+  tbody tr.sel{background:#E2F0F5}
+  .pill{display:inline-block;padding:2px 9px;border-radius:11px;font-size:11px;font-weight:700}
+  .GREEN{background:#D9F7EC;color:#026C52}
+  .AMBER{background:#FDF0D8;color:#8A5B04}
+  .RED{background:#FBE0DE;color:#96302C}
+  .mono{font-family:"SF Mono",Consolas,monospace;font-size:11.5px}
+  .scroll{max-height:430px;overflow:auto;border:1px solid var(--line);border-radius:9px}
+  .trace{background:#0E2A47;color:#C8D8E4;border-radius:9px;padding:14px 16px;
+         font-family:"SF Mono",Consolas,monospace;font-size:11.5px;line-height:1.65;
+         max-height:300px;overflow:auto;white-space:pre-wrap}
+  .sig{display:flex;align-items:center;gap:9px;margin-bottom:7px;font-size:12.5px}
+  .sig .n{width:172px;color:var(--slate)}
+  .sig .t{flex:1;height:8px;background:#EDF1F4;border-radius:4px;overflow:hidden}
+  .sig .t i{display:block;height:100%}
+  .sig .v{width:42px;text-align:right;font-weight:700;font-size:12px}
+  .note{background:#EEF6F9;border-radius:8px;padding:11px 14px;font-size:13px;
+        color:var(--navy);margin-top:12px}
+  .warn{background:#FBE0DE}
+  .ok{background:#E4F7EF}
+  .muted{color:var(--slate);font-size:12.5px}
+  h2.sec{font-size:19px;margin:26px 0 12px;font-family:Georgia,serif}
+  .ringcard{border-left:3px solid var(--coral);padding-left:13px;margin-bottom:13px}
+  .ent{display:inline-block;background:#F0F3F6;border-radius:5px;padding:2px 7px;
+       margin:2px 3px 2px 0;font-size:11px;font-family:"SF Mono",Consolas,monospace}
+  .ent.gar{background:#FDF0D8}.ent.sur{background:#E9E4F7}.ent.veh{background:#E2F0F5}
+  svg text{font-family:"Segoe UI",Roboto,sans-serif}
+  .legend{font-size:11.5px;color:var(--slate);margin-top:8px}
+  .legend b{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
+  .empty{padding:40px;text-align:center;color:var(--slate)}
+  code{background:#EEF2F5;padding:1px 5px;border-radius:4px;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <div class="kick">ATOM SEASON 9 · PS6 · BAJAJ FINSERV DIRECT</div>
+  <h1>ClaimSetu</h1>
+  <p>An orchestration spine for motor insurance claims — live engine output</p>
+  <div class="meta" id="meta">loading…</div>
+</header>
+
+<main>
+  <nav>
+    <button data-t="kpi" class="on">Outcomes</button>
+    <button data-t="journey">Claim journey</button>
+    <button data-t="fraud">Fraud graph</button>
+    <button data-t="index">Parts index</button>
+    <button data-t="book">Claim book</button>
+    <button data-t="arch">Architecture</button>
+  </nav>
+  <div id="app"></div>
+</main>
+
+<script src="data.js"></script>
+<script>
+const D = window.CLAIMSETU_DATA;
+const app = document.getElementById("app");
+const BC = {GREEN:"#02C39A", AMBER:"#E89C1F", RED:"#D9534F"};
+const inr = n => "₹" + Math.round(n).toLocaleString("en-IN");
+const pct = n => (n*100).toFixed(1) + "%";
+const esc = s => String(s).replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+
+if(!D){
+  app.innerHTML = '<div class="card empty"><b>No data loaded.</b><br><br>'
+    + 'Generate it first:<br><code>python -m claimsetu.cli --demo demo/data.js</code></div>';
+} else {
+  document.getElementById("meta").textContent =
+    `${D.portfolio.claims.toLocaleString()} claims · ${D.portfolio.policies.toLocaleString()} policies · `
+    + `${D.portfolio.insurers.length} insurers · ${D.portfolio.garages} garages · `
+    + `engine ${D.versions.rules} / ${D.versions.fraudgraph} / ${D.versions.parts_index}`;
+}
+
+/* ------------------------------------------------------------------ */
+function tabKPI(){
+  const k = D.kpi, b = k.band_share;
+  const shave = (k.baseline_median_days - k.tat_median_days).toFixed(1);
+  return `
+  <div class="grid g4">
+    ${stat(k.tat_median_days.toFixed(2)+" d","Median TAT",
+      `baseline ${k.baseline_median_days.toFixed(2)} d · <b>−${pct(k.tat_reduction_median)}</b>`)}
+    ${stat(k.tat_p90_days.toFixed(2)+" d","P90 TAT",
+      `baseline ${k.baseline_p90_days.toFixed(2)} d · <b>−${pct(k.tat_reduction_p90)}</b>`)}
+    ${stat(pct(k.stp_rate),"Straight-through",
+      `${k.band_counts.GREEN} claims settled with no human touch`)}
+    ${stat(pct(k.cost_reduction),"LAE per claim",
+      `${inr(k.cost_per_claim)} vs ${inr(k.baseline_cost_per_claim)} baseline`)}
+  </div>
+
+  <h2 class="sec">Band mix — the headline KPI, not average TAT</h2>
+  <div class="card">
+    <div class="bar" style="height:34px;border-radius:7px">
+      ${["GREEN","AMBER","RED"].map(x=>
+        `<i style="width:${b[x]*100}%;background:${BC[x]}"></i>`).join("")}
+    </div>
+    <div class="grid g3" style="margin-top:14px">
+      ${["GREEN","AMBER","RED"].map(x=>`
+        <div>
+          <div class="stat sm" style="color:${BC[x]}">${pct(b[x])}</div>
+          <div class="lbl"><span class="pill ${x}">${x}</span> ${k.band_counts[x]} claims</div>
+          <div class="sub">${x==="GREEN"?"Full STP, instant settlement"
+            : x==="AMBER"?"AI dossier, adjuster confirms"
+            : "Survey or investigation"}</div>
+        </div>`).join("")}
+    </div>
+    <div class="note">Every band is <b>earned by evidence</b>, not assigned by claim size.
+      A claim reaches GREEN only when all six routing signals clear simultaneously —
+      which is why the share is a trajectory to migrate, not a number to assert.</div>
+  </div>
+
+  <h2 class="sec">Operations</h2>
+  <div class="grid g4">
+    ${stat(pct(k.survey_rate),"Physical survey rate",
+      `baseline ${pct(k.baseline_survey_rate)} — each avoided visit saves ₹800–1,500`)}
+    ${stat(pct(k.registry_share),"Registry-verified identity",
+      "DigiLocker / VAHAN / Sarathi — OCR is the fallback, not the default")}
+    ${stat(k.concurrency_speedup.toFixed(2)+"×","Fan-out speed-up",
+      "measured wall-clock, concurrent vs sequential")}
+    ${stat(pct(k.ambiguous_share),"Manual referral",
+      "flagged ambiguous by the deterministic rules engine")}
+  </div>
+
+  <h2 class="sec">Fraud detection at FNOL — before settlement, not after</h2>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Operating point</h3>
+      <div class="grid g3">
+        ${stat(pct(k.fraud_detection.precision),"Precision","")}
+        ${stat(pct(k.fraud_detection.recall),"Recall","")}
+        ${stat(k.fraud_detection.f1.toFixed(3),"F1","")}
+      </div>
+      <div class="note">Threshold <b>${k.fraud_detection.threshold}</b> is a governed
+        business decision, not a constant. It sits deliberately above the auto-settle
+        bar (0.20): it takes little suspicion to withhold straight-through processing,
+        and considerably more to spend an investigator's time.</div>
+      ${D.pr_curve ? `<table style="margin-top:12px"><thead><tr>
+        <th>Threshold</th><th>Precision</th><th>Recall</th><th>F1</th><th>Flagged</th></tr></thead>
+        <tbody>${D.pr_curve.map(p=>`<tr${Math.abs(p.threshold-k.fraud_detection.threshold)<1e-9
+          ?' style="background:#E2F0F5;font-weight:700"':''}>
+          <td>${p.threshold.toFixed(2)}</td><td>${pct(p.precision)}</td>
+          <td>${pct(p.recall)}</td><td>${p.f1.toFixed(3)}</td>
+          <td>${p.flagged}</td></tr>`).join("")}</tbody></table>` : ""}
+    </div>
+    <div class="card">
+      <h3>By planted archetype</h3>
+      ${Object.entries(k.fraud_by_type).map(([t,v])=>`
+        <div style="margin-bottom:14px">
+          <div style="display:flex;justify-content:space-between;font-size:13.5px">
+            <b>${t}</b><span>${v.detected}/${v.total} caught
+              (${pct(v.detection_rate||0)})</span></div>
+          <div class="bar"><i style="width:${(v.detection_rate||0)*100}%;
+            background:${(v.detection_rate||0)>0.8?BC.GREEN:BC.AMBER}"></i></div>
+          <div class="sub">auto-settled despite being fraudulent: <b>${v.auto_settled}</b></div>
+        </div>`).join("")}
+      <div class="note ${k.guardrails.fraud_auto_settled_rate<0.05?"ok":"warn"}">
+        <b>Guardrails.</b> Fraudulent claims auto-settled
+        ${pct(k.guardrails.fraud_auto_settled_rate)} · false-decline rate
+        ${pct(k.guardrails.false_decline_rate)}. These are the numbers that must
+        never degrade as the green band grows.</div>
+    </div>
+  </div>
+
+  <h2 class="sec">Where the time went</h2>
+  <div class="card">
+    ${tatChart(k)}
+    <div class="note">The incumbent process is modelled generously — competent, just
+      sequential: intake, then documents, then survey scheduling, then assessment,
+      then approval. Roughly ${pct(k.baseline_survey_rate)} of claims draw a physical
+      survey, and survey scheduling is the fattest part of the tail. ClaimSetu removes
+      ${shave} days from the median mostly by making stages concurrent rather than by
+      making any one of them faster.</div>
+  </div>`;
+}
+
+function tatChart(k){
+  const rows = [
+    ["Baseline median", k.baseline_median_days, "#B9C7D2"],
+    ["ClaimSetu median", k.tat_median_days, BC.GREEN],
+    ["Baseline P90", k.baseline_p90_days, "#8FA1B0"],
+    ["ClaimSetu P90", k.tat_p90_days, BC.AMBER],
+  ];
+  const max = Math.max(...rows.map(r=>r[1])) * 1.1;
+  const W = 900, H = 190, L = 150;
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto">
+    ${rows.map((r,i)=>{
+      const y = 18 + i*42, w = (r[1]/max)*(W-L-90);
+      return `<text x="0" y="${y+15}" font-size="13" fill="#535C66">${r[0]}</text>
+        <rect x="${L}" y="${y}" width="${w}" height="22" rx="4" fill="${r[2]}"/>
+        <text x="${L+w+9}" y="${y+16}" font-size="13" font-weight="700"
+          fill="#0E2A47">${r[1].toFixed(2)} d</text>`;
+    }).join("")}
+  </svg>`;
+}
+
+function stat(big,label,sub){
+  return `<div class="card"><div class="stat">${big}</div>
+    <div class="lbl">${label}</div><div class="sub">${sub}</div></div>`;
+}
+
+/* ------------------------------------------------------------------ */
+let selected = 0;
+function tabJourney(){
+  const list = D.showcase.length ? D.showcase : D.claims.slice(0,8);
+  const c = list[Math.min(selected,list.length-1)];
+  return `
+  <div class="grid" style="grid-template-columns:330px 1fr">
+    <div class="card" style="padding:0;overflow:hidden">
+      <h3 style="padding:15px 17px 0;margin:0">Showcase claims</h3>
+      <div style="padding:8px 0">
+        ${list.map((x,i)=>`
+          <div onclick="sel(${i})" style="padding:11px 17px;cursor:pointer;
+            border-left:3px solid ${i===Math.min(selected,list.length-1)?BC[x.band]:'transparent'};
+            background:${i===Math.min(selected,list.length-1)?'#F0F6F9':'transparent'}">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span class="mono">${x.id}</span>
+              <span class="pill ${x.band}">${x.band}</span></div>
+            <div class="sub">${esc(x.showcase||x.peril)}</div>
+          </div>`).join("")}
+      </div>
+    </div>
+    <div>
+      ${journeyDetail(c)}
+    </div>
+  </div>`;
+}
+function sel(i){ selected = i; render("journey"); }
+
+function journeyDetail(c){
+  const stages = [
+    ["1 · Intake", `${c.assess.items?.length||0} damaged parts detected from guided capture`],
+    ["2 · Verify", `${c.verify.source} path · confidence ${c.verify.confidence}`],
+    ["3 · Assess", `${c.assess.severity} · confidence ${c.assess.confidence}`
+      + (c.assess.structural ? ' · <b style="color:#D9534F">structural suspicion</b>' : "")],
+    ["4 · Price", `${inr(c.estimate.subtotal)} · band ${inr(c.estimate.low)}–${inr(c.estimate.high)}`],
+    ["5 · Fraud", `score ${c.fraud}` + (c.fraud>0.2?' · <b style="color:#D9534F">flagged</b>':" · clear")],
+    ["6 · Decide", c.payable>0 ? `payable ${inr(c.payable)}` : "not payable"],
+  ];
+  return `
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start">
+      <div>
+        <div style="font-size:20px;font-weight:700">${c.id}
+          <span class="pill ${c.band}" style="margin-left:8px">${c.band}</span></div>
+        <div class="muted">${c.insurer} · ${c.peril} · ${c.reg} · garage ${c.garage}
+          · state <b>${c.state}</b></div>
+      </div>
+      <div style="text-align:right">
+        <div class="stat sm">${c.tat} h</div>
+        <div class="sub">baseline ${c.base} h</div>
+      </div>
+    </div>
+
+    <div class="grid g3" style="margin-top:16px">
+      ${stages.map(s=>`<div style="border-top:2px solid #E7ECF1;padding-top:9px">
+        <div style="font-size:12px;font-weight:700;color:var(--teal)">${s[0]}</div>
+        <div style="font-size:12.5px;color:var(--slate);margin-top:3px">${s[1]}</div>
+      </div>`).join("")}
+    </div>
+  </div>
+
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card">
+      <h3>Routing signals — the worst one governs</h3>
+      ${Object.entries(c.signals).map(([k,v])=>`
+        <div class="sig">
+          <span class="n">${k.replace(/_/g," ")}</span>
+          <span class="t"><i style="width:${v*100}%;background:${
+            v>=0.72?BC.GREEN:v>=0.4?BC.AMBER:BC.RED}"></i></span>
+          <span class="v">${v.toFixed(2)}</span>
+        </div>`).join("")}
+      ${c.hard_fails.length ? `<div class="note warn"><b>Hard fail.</b>
+        ${c.hard_fails.map(esc).join("; ")}</div>`
+        : `<div class="note">${esc(c.rationale)}</div>`}
+    </div>
+
+    <div class="card">
+      <h3>Money — deterministic rules engine</h3>
+      <table>
+        <tr><td>Gross assessed</td><td style="text-align:right">${inr(c.gross)}</td></tr>
+        <tr><td>Less depreciation</td><td style="text-align:right">−${inr(c.dep)}</td></tr>
+        <tr><td>Less deductible</td><td style="text-align:right">−${inr(c.ded)}</td></tr>
+        <tr style="font-weight:700"><td>Net payable</td>
+            <td style="text-align:right">${inr(c.payable)}</td></tr>
+      </table>
+      ${c.auth ? `<div class="note">
+        ${c.auth.cashless?"<b>Cashless authorised.</b>":"<b>Reimbursement.</b>"}
+        Supplementary pre-authorisation up to <b>${inr(c.auth.tolerance)}</b>,
+        parts ETA ${c.auth.eta} d. ${esc(c.auth.note)}</div>` : ""}
+    </div>
+  </div>
+
+  ${c.fraud > 0.05 ? `<div class="card" style="margin-top:14px">
+    <h3>Fraud narrative — the subgraph, not just a score</h3>
+    <div class="note warn">${esc(c.narrative)}</div>
+  </div>` : ""}
+
+  <div class="card" style="margin-top:14px">
+    <h3>Decision trace — every rupee reconstructable</h3>
+    <div class="trace">${c.trace.map(esc).join("\n")}</div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <h3>Customer explanation</h3>
+    <div class="note">${esc(c.explanation)}</div>
+    <div class="sub" style="margin-top:8px">Every figure above appears in the decision
+      object. The narrative layer renders computed values; it never originates one —
+      which is how hallucination is prevented structurally rather than by prompt.</div>
+  </div>`;
+}
+
+/* ------------------------------------------------------------------ */
+function tabFraud(){
+  const g = D.graph;
+  return `
+  <div class="grid g4">
+    ${stat(g.entities.toLocaleString(),"Entities in graph","vehicles, people, garages, surveyors")}
+    ${stat(g.rings_detected,"Collusion rings detected","each spanning multiple insurers")}
+    ${stat(g.recycled_hashes,"Recycled media hashes","same damage claimed more than once")}
+    ${stat(D.portfolio.insurers.length,"Insurers joined",
+      "no single carrier could see these patterns alone")}
+  </div>
+
+  <h2 class="sec">Detected rings</h2>
+  ${g.rings.length ? g.rings.map(r=>`
+    <div class="card" style="margin-bottom:12px">
+      <div class="ringcard">
+        <div style="display:flex;justify-content:space-between">
+          <div><b style="font-size:16px">${r.ring_id}</b>
+            <span class="muted"> · ${r.size} linked parties · ${r.claims} claims
+              · density ${r.density}</span></div>
+          <div><span class="pill RED">score ${r.score}</span></div>
+        </div>
+        <div style="margin-top:9px">
+          ${r.insurers.map(i=>`<span class="ent">${i}</span>`).join("")}
+        </div>
+        <div style="margin-top:7px">
+          ${r.members.map(m=>{
+            const cls = m.startsWith("GAR")?"gar":m.startsWith("SUR")?"sur":
+                        m.startsWith("VEH")?"veh":"";
+            return `<span class="ent ${cls}">${m}</span>`;}).join("")}
+        </div>
+      </div>
+      ${ringSvg(r)}
+    </div>`).join("")
+   : '<div class="card empty">No rings detected in this run.</div>'}
+
+  <div class="card">
+    <h3>Why this needs a neutral host</h3>
+    <div class="muted">Every detected ring spans two or more insurers by construction —
+    that is how a ring hides. Each carrier sees only its own slice, which looks
+    unremarkable. Joined at an intermediary, the cluster is structurally obvious.
+    <br><br>
+    <b>The trap this implementation avoids:</b> naive connected components over the raw
+    graph collapses the whole book into one component, because a single busy garage
+    touches hundreds of unrelated claimants. The fix is to distinguish a coincidence
+    from a relationship — prune to edges where parties share <b>two or more</b> claims,
+    cluster only the party layer, then attach the facilitating garage afterwards, and
+    require members to drive <b>each other's</b> vehicles. That last test is what keeps
+    an innocent multi-car household from being flagged as a ring.</div>
+  </div>`;
+}
+
+function ringSvg(r){
+  const nodes = r.members.slice(0,12);
+  const W=820,H=210,cx=W/2,cy=H/2,R=78;
+  const pos = nodes.map((n,i)=>{
+    const a = (i/nodes.length)*Math.PI*2 - Math.PI/2;
+    return {n, x:cx+Math.cos(a)*R*2.4, y:cy+Math.sin(a)*R};
+  });
+  const col = n => n.startsWith("GAR")?"#E89C1F":n.startsWith("SUR")?"#7B6BC7":
+                   n.startsWith("VEH")?"#028090":"#0E2A47";
+  let edges = "";
+  for(let i=0;i<pos.length;i++)
+    for(let j=i+1;j<pos.length;j++)
+      edges += `<line x1="${pos[i].x}" y1="${pos[i].y}" x2="${pos[j].x}" y2="${pos[j].y}"
+                 stroke="#D9534F" stroke-opacity="0.16" stroke-width="1"/>`;
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto">
+    ${edges}
+    ${pos.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="7" fill="${col(p.n)}"/>
+      <text x="${p.x}" y="${p.y-12}" font-size="9" fill="#535C66"
+        text-anchor="middle">${p.n.slice(0,14)}</text>`).join("")}
+  </svg>
+  <div class="legend">
+    <b style="background:#0E2A47"></b>person
+    <b style="background:#028090;margin-left:11px"></b>vehicle
+    <b style="background:#E89C1F;margin-left:11px"></b>garage
+    <b style="background:#7B6BC7;margin-left:11px"></b>surveyor
+  </div>`;
+}
+
+/* ------------------------------------------------------------------ */
+function tabIndex(){
+  const ix = D.index;
+  const withLines = D.claims.filter(c=>c.estimate.lines?.length);
+  const sample = withLines.slice(0,26);
+  return `
+  <div class="grid g4">
+    ${stat(ix.observations.toLocaleString(),"Priced observations",
+      "harvested from settled claims")}
+    ${stat(ix.parts_covered,"Parts covered","canonical part classes")}
+    ${stat(ix.cells_l1_tight,"Tight cells",
+      "part × class × tier with enough samples to price precisely")}
+    ${stat(ix.garages_profiled,"Garages profiled",
+      "price behaviour inferred, never declared")}
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <h3>Why the index is the second moat</h3>
+    <div class="muted">India has no unified parts catalogue or labour benchmark, so
+    estimates vary garage by garage with no reference price. That single gap is
+    simultaneously the largest leakage channel <i>and</i> the source of the estimate
+    disputes that dominate settlement-stage elapsed time.
+    <br><br>Every claim the platform processes contributes a priced, part-level,
+    geo-tagged observation. The index is a by-product of operating — deliberately weak
+    at launch and strong at scale. It is what makes
+    <b>supplementary pre-authorisation</b> possible: instead of re-opening an approval
+    loop each time a garage finds more damage, supplements inside the modelled band are
+    pre-approved and reconciled afterwards.</div>
+  </div>
+
+  <h2 class="sec">Sample priced lines</h2>
+  <div class="scroll">
+    <table><thead><tr><th>Claim</th><th>Part</th><th>Action</th><th>Severity</th>
+      <th style="text-align:right">Priced</th><th style="text-align:right">Index median</th>
+      <th>Granularity</th></tr></thead><tbody>
+      ${sample.map(c=>c.estimate.lines.slice(0,2).map(l=>`
+        <tr><td class="mono">${c.id}</td><td>${l.part}</td><td>${l.action}</td>
+        <td>${l.severity}</td><td style="text-align:right">${inr(l.unit_price)}</td>
+        <td style="text-align:right">${inr(l.index_median)}</td>
+        <td class="sub">${l.granularity}</td></tr>`).join("")).join("")}
+    </tbody></table>
+  </div>`;
+}
+
+/* ------------------------------------------------------------------ */
+let filter = "ALL";
+function tabBook(){
+  const rows = D.claims.filter(c=>filter==="ALL"||c.band===filter);
+  return `
+  <div class="card" style="margin-bottom:14px">
+    ${["ALL","GREEN","AMBER","RED"].map(f=>
+      `<button onclick="setF('${f}')" style="background:${filter===f?'#0E2A47':'#E7ECF1'};
+        color:${filter===f?'#fff':'#535C66'};border:0;padding:7px 15px;border-radius:6px;
+        margin-right:6px;cursor:pointer;font-weight:600;font-size:13px">${f}</button>`).join("")}
+    <span class="muted" style="margin-left:10px">${rows.length} claims
+      (first ${D.claims.length} of ${D.portfolio.claims.toLocaleString()} shown)</span>
+  </div>
+  <div class="scroll" style="max-height:620px">
+    <table><thead><tr><th>Claim</th><th>Band</th><th>Insurer</th><th>Peril</th>
+      <th style="text-align:right">Payable</th><th style="text-align:right">Fraud</th>
+      <th style="text-align:right">TAT (h)</th><th style="text-align:right">Baseline</th>
+      <th>State</th></tr></thead><tbody>
+      ${rows.map(c=>`<tr>
+        <td class="mono">${c.id}</td>
+        <td><span class="pill ${c.band}">${c.band}</span></td>
+        <td class="sub">${c.insurer}</td><td class="sub">${c.peril}</td>
+        <td style="text-align:right">${inr(c.payable)}</td>
+        <td style="text-align:right;color:${c.fraud>0.6?BC.RED:c.fraud>0.2?BC.AMBER:'#8B96A0'}">
+          ${c.fraud.toFixed(2)}</td>
+        <td style="text-align:right">${c.tat}</td>
+        <td style="text-align:right;color:#8B96A0">${c.base}</td>
+        <td class="sub">${c.state}</td></tr>`).join("")}
+    </tbody></table>
+  </div>`;
+}
+function setF(f){ filter=f; render("book"); }
+
+/* ------------------------------------------------------------------ */
+function tabArch(){
+  const P = [
+    ["P1","Verified data over extracted data",
+     "Registry pull (DigiLocker / VAHAN / Sarathi) is the primary path; OCR is the degraded fallback. An architecture that leads with “OCR the RC copy” is already dated.",
+     `${pct(D.kpi.registry_share)} of claims verified via registry in this run`],
+    ["P2","Deterministic control of money",
+     "Eligibility, exclusions, depreciation and deductible are computed by a versioned rules engine with a traceable path. No model holds payment authority at any confidence level.",
+     "The narrative layer renders computed values only — tested"],
+    ["P3","Concurrency over sequence",
+     "Verification, fraud scoring, assessment and pricing execute in parallel against one shared claim object, not as a relay.",
+     `${D.kpi.concurrency_speedup.toFixed(2)}× measured wall-clock speed-up`],
+    ["P4","Confidence is routed, not hidden",
+     "Model uncertainty produces a routing decision, never a silently lower-quality automatic answer. There is no blanket automation rate — there is a band mix.",
+     `GREEN ${pct(D.kpi.band_share.GREEN)} / AMBER ${pct(D.kpi.band_share.AMBER)} / RED ${pct(D.kpi.band_share.RED)}`],
+    ["P5","Every decision is reconstructable",
+     "Inputs, module versions, per-stage timings, scores and the resulting band are written to an append-only decision log. Replay must reproduce the original band exactly.",
+     "Enforced by a replay test — it caught a real order-dependence bug"],
+    ["P6","Consent is a first-class object",
+     "Data access is bound to a purpose and a validity window under the DPDP Act. Cross-insurer exchange runs through the IIB channel, not bilateral pooling.",
+     "IRDAI Fraud Monitoring Framework Guidelines, 2025"],
+  ];
+  return `
+  <h2 class="sec" style="margin-top:0">Architectural principles — and where each is enforced</h2>
+  ${P.map(p=>`<div class="card" style="margin-bottom:11px">
+    <div style="display:flex;gap:15px;align-items:flex-start">
+      <div style="background:var(--navy);color:#fff;border-radius:7px;padding:6px 11px;
+        font-weight:700;font-size:13px">${p[0]}</div>
+      <div style="flex:1">
+        <div style="font-weight:700;font-size:15.5px">${p[1]}</div>
+        <div class="muted" style="margin-top:4px">${p[2]}</div>
+        <div class="sub" style="margin-top:6px;color:var(--teal)"><b>${p[3]}</b></div>
+      </div>
+    </div></div>`).join("")}
+
+  <h2 class="sec">Module versions in this run</h2>
+  <div class="card">
+    <table><tbody>${Object.entries(D.versions).map(([k,v])=>
+      `<tr><td>${k}</td><td class="mono">${v}</td></tr>`).join("")}</tbody></table>
+    <div class="note">Version pinning is not decoration: a decision cannot be replayed
+      unless the exact rule and model versions that produced it are recorded alongside it.</div>
+  </div>`;
+}
+
+/* ------------------------------------------------------------------ */
+const TABS = {kpi:tabKPI, journey:tabJourney, fraud:tabFraud,
+              index:tabIndex, book:tabBook, arch:tabArch};
+function render(t){
+  if(!D) return;
+  app.innerHTML = TABS[t]();
+  document.querySelectorAll("nav button").forEach(b=>
+    b.classList.toggle("on", b.dataset.t===t));
+  window.scrollTo({top:0,behavior:"instant"});
+}
+document.querySelectorAll("nav button").forEach(b=>
+  b.onclick = () => render(b.dataset.t));
+if(D) render("kpi");
+</script>
+</body>
+</html>
